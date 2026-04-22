@@ -66,7 +66,9 @@ The full rolling transcript is injected as system context. The persona is direct
 
 Uses the **stop/restart cycle** pattern rather than `timeslice`. The `timeslice` approach produces continuation blobs without valid audio headers that Whisper rejects. Stop/restart fires `onstop` with a complete audio file every 30 seconds on the same stream (no re-prompt for mic permissions).
 
-MIME type detection tries `audio/webm;codecs=opus` → `audio/webm` → `audio/ogg;codecs=opus` → `audio/mp4` (Safari) at runtime.
+MIME type detection tries `audio/webm;codecs=opus` → `audio/webm` → `audio/ogg;codecs=opus` → `audio/mp4` (Safari) at runtime. If construction fails with the detected type, falls back to browser defaults.
+
+A **Transcribe Now** button appears in the mic row during recording to flush the current chunk immediately without waiting for the 30s interval.
 
 ## Settings
 
@@ -107,8 +109,22 @@ The **Export** button downloads a human-readable JSON file:
 }
 ```
 
+## Suggestion Response Cache
+
+Clicking the same suggestion card a second time replays the cached response instantly — no API call, no tokens spent. The cache is keyed by suggestion ID (UUID assigned at batch creation) and lives in Zustand memory for the duration of the session. It is cleared when a meeting ends.
+
+## Error Handling
+
+All API errors surface as toast notifications in the bottom-right corner with an 8-second auto-dismiss:
+
+- **Rate limit** — shows the model, limit type, and exact retry countdown extracted from the Groq error
+- **Invalid API key** — directs the user to Settings
+- **Transcription / chat / suggestions failures** — each category prefixed separately so the source is clear
+- **Mic permission denied** — toast on the browser permission error
+
 ## Tradeoffs
 
 - **No backend persistence** — all state is in-memory; export is the only way to save a session
 - **API key in request headers** — visible in the browser Network tab; acceptable for a user-supplied key flow
 - **30s chunks are approximate** — the stop/restart transition adds ~150ms per boundary
+- **Suggestion cache is session-only** — cleared on meeting end; repeat clicks within a session are free
