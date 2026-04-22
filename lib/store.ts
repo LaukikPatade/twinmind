@@ -23,6 +23,7 @@ interface AppState {
   suggestionBatches: SuggestionBatch[];
   chatMessages: ChatMessage[];
   toasts: Toast[];
+  suggestionCache: Record<string, string>;
 
   settings: AppSettings;
 
@@ -44,6 +45,7 @@ interface AppState {
   finalizeStreamingMessage: (id: string) => void;
 
   updateSettings: (partial: Partial<AppSettings>) => void;
+  cacheSuggestionResponse: (suggestionId: string, content: string) => void;
 }
 
 export const useStore = create<AppState>()((set) => ({
@@ -59,6 +61,7 @@ export const useStore = create<AppState>()((set) => ({
   suggestionBatches: [],
   chatMessages: [],
   toasts: [],
+  suggestionCache: {},
 
   settings: DEFAULT_SETTINGS,
 
@@ -75,9 +78,9 @@ export const useStore = create<AppState>()((set) => ({
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   startMeeting: (meeting) =>
-    set({ meeting, transcriptChunks: [], suggestionBatches: [], chatMessages: [] }),
+    set({ meeting, transcriptChunks: [], suggestionBatches: [], chatMessages: [], suggestionCache: {} }),
   endMeeting: () =>
-    set({ meeting: null, transcriptChunks: [], suggestionBatches: [], chatMessages: [] }),
+    set({ meeting: null, transcriptChunks: [], suggestionBatches: [], chatMessages: [], suggestionCache: {} }),
 
   addTranscriptChunk: (chunk) =>
     set((s) => ({ transcriptChunks: [...s.transcriptChunks, chunk] })),
@@ -109,4 +112,7 @@ export const useStore = create<AppState>()((set) => ({
 
   updateSettings: (partial) =>
     set((s) => ({ settings: { ...s.settings, ...partial } })),
+
+  cacheSuggestionResponse: (suggestionId, content) =>
+    set((s) => ({ suggestionCache: { ...s.suggestionCache, [suggestionId]: content } })),
 }));

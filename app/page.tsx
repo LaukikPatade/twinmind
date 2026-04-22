@@ -28,6 +28,8 @@ export default function Page() {
     updateStreamingMessage,
     finalizeStreamingMessage,
     addToast,
+    suggestionCache,
+    cacheSuggestionResponse,
   } = useStore();
 
   const countdownRef = useRef(settings.suggestionIntervalSec);
@@ -104,7 +106,7 @@ export default function Page() {
 
   // ── Stream a chat response ─────────────────────────────────────────────────
   const streamChatResponse = useCallback(
-    async (userContent: string, systemPromptOverride?: string) => {
+    async (userContent: string, systemPromptOverride?: string, suggestionId?: string) => {
       const assistantId = crypto.randomUUID();
       addChatMessage({ id: assistantId, role: 'assistant', content: '', isStreaming: true });
 
@@ -185,6 +187,11 @@ export default function Page() {
         addToast(`Chat unavailable: ${msg}`);
       } finally {
         finalizeStreamingMessage(assistantId);
+        // Cache the completed response so repeat clicks are instant
+        if (suggestionId) {
+          const content = useStore.getState().chatMessages.find((m) => m.id === assistantId)?.content;
+          if (content) cacheSuggestionResponse(suggestionId, content);
+        }
       }
     },
     [
@@ -196,6 +203,7 @@ export default function Page() {
       addChatMessage,
       updateStreamingMessage,
       finalizeStreamingMessage,
+      cacheSuggestionResponse,
     ]
   );
 
@@ -214,11 +222,18 @@ export default function Page() {
         },
       });
 
+      // Replay cached response instantly — no API call needed
+      const cached = suggestionCache[suggestion.id];
+      if (cached) {
+        addChatMessage({ id: crypto.randomUUID(), role: 'assistant', content: cached });
+        return;
+      }
+
       const userContent = `[${suggestion.type.toUpperCase()}] ${suggestion.title}\n\n${suggestion.preview}`;
       const expandedPrompt = `${settings.expandedAnswerPrompt}\n\n## Suggestion Clicked\nType: ${suggestion.type}\nTitle: ${suggestion.title}\nPreview: ${suggestion.preview}\n\nRespond using the required structure.`;
-      streamChatResponse(userContent, expandedPrompt);
+      streamChatResponse(userContent, expandedPrompt, suggestion.id);
     },
-    [settings.expandedAnswerPrompt, addChatMessage, streamChatResponse]
+    [settings.expandedAnswerPrompt, addChatMessage, streamChatResponse, suggestionCache]
   );
 
   // ── Handle direct chat message ─────────────────────────────────────────────
