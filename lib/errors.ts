@@ -1,8 +1,16 @@
-export function parseGroqError(detail: string): string {
+export function parseGroqError(detail: unknown): string {
+  // Normalise to string — callers may pass a parsed object or undefined
+  const raw: string =
+    typeof detail === 'string'
+      ? detail
+      : detail != null
+      ? JSON.stringify(detail)
+      : '';
+
   try {
-    const parsed = JSON.parse(detail);
+    const parsed = JSON.parse(raw);
     const err = parsed?.error;
-    if (!err) return detail;
+    if (!err) return raw;
 
     const msg: string = err.message ?? '';
     const code: string = err.code ?? err.type ?? '';
@@ -30,8 +38,8 @@ export function parseGroqError(detail: string): string {
     }
 
     // Fallback: first 120 chars of the raw message
-    return msg.length > 0 ? msg.slice(0, 120) : detail.slice(0, 120);
+    return msg.length > 0 ? msg.slice(0, 120) : raw.slice(0, 120);
   } catch {
-    return detail.slice(0, 120);
+    return raw.slice(0, 120);
   }
 }

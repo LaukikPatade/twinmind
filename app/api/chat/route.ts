@@ -33,7 +33,10 @@ export async function POST(req: NextRequest) {
     if (!groqRes.ok) {
       const err = await groqRes.text();
       console.error('Groq chat error:', err);
-      return new Response(err, { status: groqRes.status });
+      return new Response(
+        JSON.stringify({ error: 'Groq API error', detail: err }),
+        { status: groqRes.status, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     // Pass the SSE stream directly through — zero buffering, minimum latency
