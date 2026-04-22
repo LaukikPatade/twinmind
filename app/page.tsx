@@ -151,21 +151,31 @@ export default function Page() {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
+          if (!value) continue;
 
-          const chunk = leftover + decoder.decode(value, { stream: true });
-          const lines = chunk.split('\n');
+          // value may arrive as Buffer (Node.js) or Uint8Array (browser) —
+          // convert explicitly so TextDecoder always receives a BufferSource
+          const decoded = decoder.decode(
+            value instanceof Uint8Array ? value : new Uint8Array(value),
+            { stream: true }
+          );
+          const lines = (leftover + decoded).split('\n');
           leftover = lines.pop() ?? '';
 
           for (const line of lines) {
-            if (!line.startsWith('data: ')) continue;
-            const data = line.slice(6).trim();
-            if (data === '[DONE]') continue;
+            if (typeof line !== 'string') continue;
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const data = trimmed.slice(5).trim();
+            if (!data || data === '[DONE]') continue;
             try {
               const parsed = JSON.parse(data);
-              const delta = parsed.choices?.[0]?.delta?.content ?? '';
-              if (delta) updateStreamingMessage(assistantId, delta);
+              const delta = parsed?.choices?.[0]?.delta?.content;
+              if (typeof delta === 'string' && delta) {
+                updateStreamingMessage(assistantId, delta);
+              }
             } catch {
-              // partial JSON — skip
+              // incomplete chunk — wait for next read
             }
           }
         }
