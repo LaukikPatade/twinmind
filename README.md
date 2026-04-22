@@ -1,5 +1,7 @@
 # TwinMind Live Suggestions
 
+> Built by [Laukik Patade](https://github.com/LaukikPatade) with [Claude Code](https://claude.ai/code) as an AI coding assistant. All architecture, product, and design decisions are my own.
+
 A real-time AI meeting copilot. Records microphone audio, transcribes it with Groq Whisper, and surfaces contextually-relevant suggestion cards every 30 seconds. Clicking a card streams a detailed answer into the chat panel, which also accepts free-form questions grounded in the live transcript.
 
 ## Setup
